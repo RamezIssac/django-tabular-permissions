@@ -8,6 +8,8 @@ except ImportError:
 
 from pyquery import PyQuery as pq
 
+from tabular_permissions.widgets import TabularPermissionsWidget
+
 User = get_user_model()
 
 
@@ -156,10 +158,16 @@ class TabularPermissionsTestCase(test.TestCase):
         hidden = set(Permission.objects.filter(codename__in=['view_excludedmodel', 'view_logentry']))
         self.assertEqual(len(hidden), 2)
         unticked = Permission.objects.get(codename='view_modelwithcustompermissions')
-        getattr(obj, permissions_field).add(*hidden, unticked)
+        leftover = Permission.objects.create(codename='orphan', name='Orphan', content_type=unticked.content_type)
+        getattr(obj, permissions_field).add(*hidden, unticked, leftover)
         self.client.login(username='super', password='secret')
         url = reverse(url_name, args=(obj.pk,))
-        form = pq(self.client.get(url).content)('form')
+        html = self.client.get(url).content.decode()
+        self.assertRegex(html, r'>\s*<div class="tabular-permissions">')
+        self.assertRegex(html, r'value="\d+"></div>\s*<')
+        form = pq(html)('form')
+        posted_back = {int(i.get('value')) for i in form.find('.tabular-permissions > input[type=hidden]')}
+        self.assertEqual(posted_back, {p.pk for p in hidden})
         data = {}
         for elem in form.find('input[name], select[name]'):  # the table's JS does not run here
             if elem.tag == 'select':
@@ -170,7 +178,16 @@ class TabularPermissionsTestCase(test.TestCase):
                 values = [elem.get('value', '')]
             data.setdefault(elem.get('name'), []).extend(values)
         self.assertEqual(self.client.post(url, data).status_code, 302)
-        self.assertEqual(set(getattr(obj, permissions_field).all()), hidden)
+        self.assertEqual(set(getattr(obj, permissions_field).all()), hidden | {leftover})
+
+    def test_hidden_grants_html(self):
+        """Each hidden grant renders as one bare hidden input."""
+        self.assertEqual(
+            TabularPermissionsWidget.hidden_grants_html('permissions', [3, 4], {}, [(4, 'shown')]),
+            '<input type="hidden" name="permissions" value="3">')
+        self.assertEqual(
+            TabularPermissionsWidget.hidden_grants_html('p', [1, 2], {}, []),
+            '<input type="hidden" name="p" value="1"><input type="hidden" name="p" value="2">')
 
     def test_unchanged_user_save_keeps_excluded_grants(self):
         """Saving the User form unchanged keeps grants on excluded models and default-excluded apps."""
