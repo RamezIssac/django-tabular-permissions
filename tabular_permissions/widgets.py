@@ -171,7 +171,13 @@ class TabularPermissionsWidget(FilteredSelectMultiple):
 
         output = original_class.render(name, value, attrs, renderer)
 
-        # Post back granted permissions that neither the table nor the leftover widget shows.
+        hidden_inputs = self.hidden_grants_html(name, user_permissions, apps_available, reminder_choices)
+        return format_html('<div class="tabular-permissions">{}<div class="tabular-permissions-other">{}</div>{}</div>',
+                           body, output, hidden_inputs)
+
+    @staticmethod
+    def hidden_grants_html(name, granted_ids, apps_available, reminder_choices):
+        """Hidden inputs posting back granted permissions that neither the table nor the leftover widget shows."""
         shown_ids = {str(c[0]) for c in reminder_choices} | {
             str(perm_id)
             for app in apps_available.values()
@@ -179,8 +185,5 @@ class TabularPermissionsWidget(FilteredSelectMultiple):
             for perm_id in (model['view_perm_id'], model['add_perm_id'], model['change_perm_id'],
                             model['delete_perm_id'], *(c[2] for c in model['custom_permissions']))
         }
-        hidden_ids = [perm_id for perm_id in user_permissions if str(perm_id) not in shown_ids]
-        hidden_inputs = format_html_join('', '<input type="hidden" name="{}" value="{}">',
-                                         ((name, perm_id) for perm_id in hidden_ids))
-        return format_html('<div class="tabular-permissions">{}<div class="tabular-permissions-other">{}</div>{}</div>',
-                           body, output, hidden_inputs)
+        return format_html_join('', '<input type="hidden" name="{}" value="{}">',
+                                ((name, perm_id) for perm_id in granted_ids if str(perm_id) not in shown_ids))
