@@ -1,12 +1,14 @@
 from django import test
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Permission
+from django.contrib.auth.models import Group, Permission
 try:
     from django.core.urlresolvers import reverse
 except ImportError:
     from django.urls import reverse
 
 from pyquery import PyQuery as pq
+
+from tabular_permissions.widgets import TabularPermissionsWidget
 
 User = get_user_model()
 
@@ -148,5 +150,51 @@ class TabularPermissionsTestCase(test.TestCase):
         doc = pq(response.content)
         table = doc.find('[name=user_permissions]')
         self.assertEqual(len(table), 1)
-        custom_perm = doc.find("#id__can_do_something")
+        custom_perm = doc.find("#id_custom_models_modelwithcustompermissions_can_do_something")
         self.assertEqual(len(custom_perm), 1)
+
+    def assert_unchanged_save_keeps_hidden_grants(self, url_name, obj, permissions_field):
+        """Post the rendered form back with no table box ticked: hidden grants survive, unticked ones go."""
+        hidden = set(Permission.objects.filter(codename__in=['view_excludedmodel', 'view_logentry']))
+        self.assertEqual(len(hidden), 2)
+        unticked = Permission.objects.get(codename='view_modelwithcustompermissions')
+        leftover = Permission.objects.create(codename='orphan', name='Orphan', content_type=unticked.content_type)
+        getattr(obj, permissions_field).add(*hidden, unticked, leftover)
+        self.client.login(username='super', password='secret')
+        url = reverse(url_name, args=(obj.pk,))
+        html = self.client.get(url).content.decode()
+        self.assertRegex(html, r'>\s*<div class="tabular-permissions">')
+        self.assertRegex(html, r'value="\d+"></div>\s*<')
+        form = pq(html)('form')
+        posted_back = {int(i.get('value')) for i in form.find('.tabular-permissions > input[type=hidden]')}
+        self.assertEqual(posted_back, {p.pk for p in hidden})
+        data = {}
+        for elem in form.find('input[name], select[name]'):  # the table's JS does not run here
+            if elem.tag == 'select':
+                values = [o.get('value') for o in pq(elem).find('option[selected]')]
+            elif elem.get('type') == 'checkbox':
+                values = ['on'] if elem.get('checked') is not None else []
+            else:
+                values = [elem.get('value', '')]
+            data.setdefault(elem.get('name'), []).extend(values)
+        self.assertEqual(self.client.post(url, data).status_code, 302)
+        self.assertEqual(set(getattr(obj, permissions_field).all()), hidden | {leftover})
+
+    def test_hidden_grants_html(self):
+        """Each hidden grant renders as one bare hidden input."""
+        self.assertEqual(
+            TabularPermissionsWidget.hidden_grants_html('permissions', [3, 4], {}, [(4, 'shown')]),
+            '<input type="hidden" name="permissions" value="3">')
+        self.assertEqual(
+            TabularPermissionsWidget.hidden_grants_html('p', [1, 2], {}, []),
+            '<input type="hidden" name="p" value="1"><input type="hidden" name="p" value="2">')
+
+    def test_unchanged_user_save_keeps_excluded_grants(self):
+        """Saving the User form unchanged keeps grants on excluded models and default-excluded apps."""
+        user = User.objects.create_user(username='alice', password='secret')
+        self.assert_unchanged_save_keeps_hidden_grants('admin:auth_user_change', user, 'user_permissions')
+
+    def test_unchanged_group_save_keeps_excluded_grants(self):
+        """Saving the Group form unchanged keeps grants on excluded models and default-excluded apps."""
+        group = Group.objects.create(name='editors')
+        self.assert_unchanged_save_keeps_hidden_grants('admin:auth_group_change', group, 'permissions')

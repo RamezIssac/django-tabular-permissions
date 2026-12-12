@@ -10,7 +10,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.forms import SelectMultiple
 from django.template.loader import get_template
 from django.utils.encoding import force_str
-from django.utils.safestring import mark_safe
+from django.utils.html import format_html, format_html_join
 from .app_settings import EXCLUDE_FUNCTION, EXCLUDE_APPS, \
     EXCLUDE_MODELS, TEMPLATE, USE_FOR_CONCRETE, TRANSLATION_FUNC, APPS_CUSTOMIZATION_FUNC, \
     CUSTOM_PERMISSIONS_CUSTOMIZATION_FUNC
@@ -152,7 +152,7 @@ class TabularPermissionsWidget(FilteredSelectMultiple):
                            'custom_permissions_available': custom_permissions_available,
                            'colspan': colspan,
                            'django_supports_view_permissions': VERSION >= (2, 1, 0), }
-        body = get_template(TEMPLATE).render(request_context).encode("utf-8")
+        body = get_template(TEMPLATE).render(request_context)
         self.managed_perms = excluded_perms
         if reminder_perms:
             self.hide_original = False
@@ -171,6 +171,19 @@ class TabularPermissionsWidget(FilteredSelectMultiple):
 
         output = original_class.render(name, value, attrs, renderer)
 
-        initial = mark_safe(''.join(output))
-        response = ' <hr/>'.join([force_str(body), force_str(initial)])
-        return mark_safe(response)
+        hidden_inputs = self.hidden_grants_html(name, user_permissions, apps_available, reminder_choices)
+        return format_html('<div class="tabular-permissions">{}<div class="tabular-permissions-other">{}</div>{}</div>',
+                           body, output, hidden_inputs)
+
+    @staticmethod
+    def hidden_grants_html(name, granted_ids, apps_available, reminder_choices):
+        """Hidden inputs posting back granted permissions that neither the table nor the leftover widget shows."""
+        shown_ids = {str(c[0]) for c in reminder_choices} | {
+            str(perm_id)
+            for app in apps_available.values()
+            for model in app['models'].values()
+            for perm_id in (model['view_perm_id'], model['add_perm_id'], model['change_perm_id'],
+                            model['delete_perm_id'], *(c[2] for c in model['custom_permissions']))
+        }
+        return format_html_join('', '<input type="hidden" name="{}" value="{}">',
+                                ((name, perm_id) for perm_id in granted_ids if str(perm_id) not in shown_ids))

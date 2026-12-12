@@ -1,6 +1,12 @@
 ----------
 CHANGELOG
 ----------
+ v 2.9.4 (unreleased)
+  - Fix: saving a User or Group form keeps granted permissions that neither the table nor the leftover widget shows: excluded apps and models (including the default-excluded `admin`, `contenttypes` and `sessions`) and stale default permissions.
+  - Fix: the leftover permissions widget sits in its own block below the table, and the table scrolls horizontally when it is wider than the page.
+  - Table borders follow the admin theme (Bootstrap and Django admin dark mode); the widget CSS is scoped to the table.
+  - Fix the test suite, add a GitHub Actions workflow, support Python 3.10 to 3.13 and Django 4.2, 5.2, 6.0 and 6.1.
+
  v 2.9.3 (19 April 2024)
   - Fix: Submit event handler in FilteredSelectMultiple removes selected options from tabular_permissions #27 (@DemidovEvg)
   - Fix error caused by non-existent model.label #26 (@SteMazzO)

@@ -42,7 +42,7 @@ window.onload = function() {
                     user_perms.push($elem.attr('data-perm-id'))
                 }
             });
-            var user_group_permissions = $('[name=' + input_name +']');
+            var user_group_permissions = $('select[name=' + input_name + ']');
             var output = [];
             $.each(user_perms, function (key, value) {
                 output.push('<option value="' + value + '" selected="selected" style="display:none"></option>');

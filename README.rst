@@ -22,7 +22,7 @@ With Custom permission behaviour
 
 Version
 -------
-2.9.1 (June 7 2022)
+2.9.4
 
 Features:
 ---------
@@ -32,7 +32,7 @@ Features:
 * Customize which apps, models to show in the permissions table. You can also set a exclude function for high-end customization.
 * RTL ready, Bootstrap ready.
 * Easy customize-able look.
-* Python 2.7, 3.6, 3.7, 3.8, 3.9 , 3.10. Django 1.11, 2.1, 2.2, 3.0, 3.1, 3.2 , 4.0, 4.1, 4.2
+* Python 3.10, 3.11, 3.12, 3.13. Django 4.2, 5.2, 6.0, 6.1
 * Default `FilteredSelectMultiple` widget will appear only if you have custom permissions that are not model related (ie directly created by code or hand)
 
 
@@ -86,11 +86,13 @@ Tabular permissions possible configurations and their default::
 `exclude`
   Control which apps, models to show in the permissions table.
 
-  By default ``tabular_permissions`` exclude `sessions` , `contenttypes` and `admin` apps from showing their models in the permissions table. If you want to show them you can switch ``override`` to `False`.
+  By default ``tabular_permissions`` exclude `sessions` , `contenttypes` and `admin` apps from showing their models in the permissions table. If you want to show them you can switch ``override`` to `True`.
 
   ``apps`` & ``models`` lists would contain the names of the apps and models you wish to exclude.
 
   ``function`` is a dotted path of a custom function which receive the model as a parameter to decide either to exclude it or not, default to a dummy function that always return False (ie do not exclude)
+
+  Permissions already granted on excluded apps and models are kept when the User or Group form is saved.
 
 auto_implement
   By default, just by including `tabular_permissions` in your installed_apps, the ``django.contrib.admin.UserAdmin`` (and ``GroupAdmin``) are "patched" to include the tabular_permissions widget.
@@ -137,7 +139,7 @@ Located at 'static/tabular_permissions/tabular_permissions.js', it have 2 respon
 
 Compatibility:
 --------------
-Current version support from Python 2.7 and up to Python 3.10, and Django from 1.11 to 4.1
+Current version supports Python 3.10 to 3.13 and Django 4.2, 5.2, 6.0 and 6.1 (Django 6.0 and 6.1 need Python 3.12 or later).
 For Django < 1.11, use django-tabular-permissions 1.0.9.
 
 Demo:

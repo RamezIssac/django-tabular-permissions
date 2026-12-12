@@ -66,3 +66,9 @@ TEMPLATES = [
 PASSWORD_HASHERS = [
     'django.contrib.auth.hashers.MD5PasswordHasher',
 ]
+
+TABULAR_PERMISSIONS_CONFIG = {
+    'exclude': {'models': ['excludedmodel']},
+}
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+USE_TZ = True
