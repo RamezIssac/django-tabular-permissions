@@ -1,5 +1,6 @@
 {% load i18n %}
 
+<div class="tabular-permissions-table">
 <table id="tabular_permissions" class="table table-condensed table-striped table-hover" cellspacing="0" width="100%"
        data-input-name="{{ input_name }}">
     <thead>
@@ -152,28 +153,47 @@
     {% endfor %}
     </tbody>
 </table>
-<hr/>
+</div>
 {% block style %}
     {#    Seems a waste to request those couple of sad lines from the server as separate css file #}
     <style>
-        .user-permissions-app-separator {
-            border-bottom: 1px solid black;
+        .related-widget-wrapper:has(> .tabular-permissions) {
+            min-width: 0;
         }
 
-        .app-name {
-            border-right: 1px black solid;
+        .tabular-permissions {
+            flex: 1 1 100%;
+            min-width: 0;
+            width: 100%;
+            --tabular-permissions-border: var(--tblr-border-color, var(--bs-border-color, var(--border-color, #ccc)));
         }
 
-        [dir=rtl] .app-name {
-            border-left: 1px black solid;
+        .tabular-permissions-table {
+            overflow-x: auto;
+        }
+
+        .tabular-permissions-other {
+            margin-top: 1em;
+        }
+
+        #tabular_permissions .user-permissions-app-separator {
+            border-bottom: 1px solid var(--tabular-permissions-border);
+        }
+
+        #tabular_permissions .app-name {
+            border-right: 1px solid var(--tabular-permissions-border);
+        }
+
+        [dir=rtl] #tabular_permissions .app-name {
+            border-left: 1px solid var(--tabular-permissions-border);
             border-right: initial;
         }
 
-        th {
+        #tabular_permissions th {
             text-decoration: underline;
         }
 
-        .select-all {
+        #tabular_permissions .select-all {
             font-style: italic;
         }
 

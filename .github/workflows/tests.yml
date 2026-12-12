@@ -1,0 +1,30 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+        django-version: ["4.2", "5.2", "6.0", "6.1"]
+        exclude:
+          # Django 6.0 and 6.1 need Python 3.12 or later.
+          - {python-version: "3.10", django-version: "6.0"}
+          - {python-version: "3.10", django-version: "6.1"}
+          - {python-version: "3.11", django-version: "6.0"}
+          - {python-version: "3.11", django-version: "6.1"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install dependencies
+        run: pip install "Django~=${{ matrix.django-version }}.0" -r tests/requirements.txt
+      - name: Run tests
+        working-directory: tests
+        run: python runtests.py
