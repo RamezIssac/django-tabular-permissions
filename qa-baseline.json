@@ -1,0 +1,5 @@
+{
+  "QA601": {
+    "tabular_permissions/widgets.py::TabularPermissionsWidget.render": 55
+  }
+}
